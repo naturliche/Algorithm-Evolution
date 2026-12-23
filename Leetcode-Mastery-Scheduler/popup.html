@@ -1,0 +1,768 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Leetcode-Mastery-Scheduler Daily Review</title>
+    <meta charset="utf-8">
+    <link href="lib/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <!-- 添加这一行来链接popup.css -->
+    <link rel="stylesheet" href="./src/popup/popup.css">
+</head>
+
+<body style="width: 300px; height: 500px; overflow-y: auto;">
+    <!-- 同步状态指示器 (默认隐藏) -->
+    <div id="syncIndicator" class="sync-indicator" style="display: none;">
+        <i class="fas fa-sync" id="syncIcon"></i>
+        <span id="syncStatus">Synced</span>
+    </div>
+    
+    <div class="low-memory-warning" id="lowMemoryWarning"></div>
+    <!-- 添加导航栏 -->
+    <div class="nav-bar">
+        <div class="nav-row title-row">
+            <span class="nav-title">Mastery</span>
+        </div>
+        <div class="nav-row title-row">
+            <span class="nav-title">Scheduler</span>
+        </div>
+        <div class="nav-row">
+            <!-- site switcher -->
+            <div id="switch-area">
+                <div class="form-check form-switch text-center justify-content-center my-3"
+                    style=" text-align: center; display: flex;">
+                    <input class="form-check-input custom-switch" type="checkbox" role="switch" id="switchButton">
+                    &nbsp;
+                    <label class="form-check-label nav-site" for="flexSwitchCheckDefault" id="siteLabel"></label>
+                </div>
+            </div>
+        </div>
+        <div class="nav-row">
+            <button type="button" class="nav-btn active" data-view="reviewView">Review</button>
+            <button type="button" class="nav-btn" data-view="problemListView">Problems</button>
+            <button type="button" class="nav-btn" data-view="moreView">Settings</button>
+        </div>
+    </div>
+
+    <div class="container py-3" style="position: relative;">
+        <div id="reviewView" class="view active">
+            <!-- Header Section -->
+            <div class="header-section text-center">
+                <!-- <div style="background-image: url('image.png'); background-size: cover; background-position: center; filter: blur(1px); position: absolute; top: 0; left: 0; right: 0; bottom: 0; z-index: -1;"></div> -->
+
+
+
+
+                <p class="text-date">
+                    <span id="currentDate"></span>
+                </p>
+                
+                <!-- Progress Circle -->
+                <div class="completion-circle my-3">
+                    <div class="inner-circle">
+                        <span id="completionRate">0%</span>
+                    </div>
+                </div>
+                
+                <p class="mt-2">
+                    <span id="completedCount">0</span> / <span id="totalCount">0</span> problems reviewed
+                </p>
+
+                <!-- Retrievability Average -->
+                <p class="retrievability">
+                    <i class="fas fa-lightbulb retrievability-icon"></i>
+                    Memory Quality: <span id="retrievabilityAverage" class="retrievability-value">0.00</span>
+                    <i id="trendIcon" class="trend-icon"></i>
+                </p>
+
+            </div>
+
+            <!-- Card Limit Input -->
+            <div class="card-limit-input">
+                <span class="card-limit-label"> Today:</span>
+                <button class="gear-button left" data-tooltip="Decrease">
+                    <i class="fas fa-gear"></i>
+                    <i class="fas fa-minus direction-icon"></i>
+                </button>
+                <input type="number" id="cardLimit" min="1" max="20" readonly>
+                <span class="total-problems">/ 1</span>
+                <button class="gear-button right" data-tooltip="Increase">
+                    <i class="fas fa-gear"></i>
+                    <i class="fas fa-plus direction-icon"></i>
+                </button>
+            </div>
+
+
+
+            <!-- Review List Container -->
+            <div style="
+            display: flex;
+            flex-direction: column;">
+                <!-- Review List -->
+                <div id="reviewList" style="flex: 1;">
+                    <!-- Review cards will be dynamically inserted here -->
+                </div>
+
+                <!-- 添加一个专门的容器来居中按钮 -->
+                <div class="add-problem-wrapper">
+                    <button class="gear-button add-problem" 
+                            data-tooltip="Add New Problem from url"
+                            data-bs-toggle="tooltip"
+                            data-bs-placement="top">  <!-- 使用 top 位置 -->
+                        <div class="add-problem-content">
+                            <i class="fas fa-plus"></i>
+                        </div>
+                    </button>
+                </div>
+
+                <!-- 添加新建题目的弹窗 -->
+                <div id="addProblemDialog" class="modal" style="display: none;">
+                    <div class="modal-content">
+                        <h3>Add Review Card</h3>
+                        
+                        <!-- 选项卡切换 -->
+                        <div class="tab-container">
+                            <div class="tab-buttons">
+                                <button id="urlTabButton" class="tab-button active">LeetCode Card</button>
+                                <button id="manualTabButton" class="tab-button">Blank card</button>
+                            </div>
+                        </div>
+                        
+                        <!-- URL 输入表单 -->
+                        <div id="urlTab" class="tab-content active">
+                            <div class="form-group">
+                                <label for="problemUrl">Leetcode URL:</label>
+                                <input type="text" id="problemUrl" class="form-control" 
+                                    placeholder="https://leetcode.com/problems/..." />
+                            </div>
+                        </div>
+                        
+                        <!-- 手动输入表单 -->
+                        <div id="manualTab" class="tab-content">
+                            <div class="form-group">
+                                <label for="problemName">Problem Name:</label>
+                                <input type="text" id="problemName" class="form-control" 
+                                    placeholder="例如: Two Sum" />
+                            </div>
+                            <div class="form-group">
+                                <label for="problemLevel">Level:</label>
+                                <select id="problemLevel" class="form-control">
+                                    <option value="Easy">Easy</option>
+                                    <option value="Medium">Medium</option>
+                                    <option value="Hard">Hard</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="customUrl">Custom URL (Optional):</label>
+                                <input type="text" id="customUrl" class="form-control" 
+                                    placeholder="https://..." />
+                            </div>
+                        </div>
+                        
+                        <div class="button-group">
+                            <button id="confirmAdd" class="btn btn-outline-warning custom-btn">Add</button>
+                            <button id="cancelAdd" class="btn btn-outline-secondary custom-btn">Cancel</button>
+                        </div>
+                    </div>
+                </div>
+                <!-- 添加一个占位div，确保内容不会被footer遮挡 -->
+                <div style="height: 25px;"></div>
+
+                <!-- footer -->
+                <div class="footer">
+                    <!-- GitHub Star -->
+                    <a href="https://github.com/xiaohajiayou/Leetcode-Mastery-Scheduler" 
+                        target="_blank" 
+                        style="text-decoration: none;"
+                        data-bs-toggle="tooltip" 
+                        data-bs-placement="top" 
+                        title="🌟 Star us please! / 点个星星吧！求求了~"
+                    >
+                        <button type="button" class="btn custom-btn github-star-btn">
+                            <div class="btn-content">
+                                <i class="fas fa-star"></i>
+                                <span>Star Us</span>
+                            </div>
+                        </button>
+                    </a>
+
+                    <!-- 反馈按钮 -->
+                    <a href="https://github.com/xiaohajiayou/Leetcode-Mastery-Scheduler/issues" 
+                        target="_blank" 
+                        style="text-decoration: none;"
+                        data-bs-toggle="tooltip" 
+                        data-bs-placement="top" 
+                        title="💡 Report issue"
+                    >
+                        <button type="button" class="btn custom-btn feedback-btn-review">
+                            <div class="btn-content">
+                                <i class="fas fa-comment-dots"></i>
+                                <span>Issues</span>
+                            </div>
+                        </button>
+                    </a>
+                </div>
+            </div>
+
+        </div>
+       
+            <!-- 题目列表页面 -->
+        <div id="problemListView" class="view" style="display: none;">
+            <div class="container-sm m-0">
+
+
+                
+                <!-- doc -->
+                <div class="multifont my-0 py-0 by-0" style="text-align: center;">
+                    <small>🔗 <a target="_blank" href="https://github.com/xiaohajiayou/Leetcode-Mastery-Scheduler">Get Started</a> / <a
+                            target="_blank" href="https://github.com/xiaohajiayou/Leetcode-Mastery-Scheduler">用法</a></small>
+                </div>
+
+                <div class="problem-browser-panel multifont">
+                    <div class="problem-browser-search">
+                        <i class="fas fa-search problem-browser-search-icon"></i>
+                        <input id="problemSearchInput" class="problem-browser-search-input" type="text" placeholder="Search by name, id, level..." />
+                    </div>
+                    <div class="problem-browser-summary">
+                        <span id="problemSearchSummary">0 results</span>
+                    </div>
+                </div>
+        
+
+        
+
+        
+                <!-- navbar -->
+                <ul class="nav nav-tabs text-center justify-content-center" id="myTab" role="tablist"
+                    style="font-size: smaller; font-family: 'PT Mono', monospace; position: relative; z-index: 100;">
+                    <!-- <li class="nav-item" role="presentation">
+                        <button class="nav-link active" id="need-review-tab" data-bs-toggle="tab"
+                            data-bs-target="#need-review-pane" type="button" role="tab" aria-controls="need-review-pane"
+                            aria-selected="true" style="color: rgb(248, 246, 246);">Due</button>
+                    </li> -->
+                    <!-- 修改其他标签页的 class，使其成为默认激活的标签页 -->
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link active" id="no-review-tab" data-bs-toggle="tab"
+                            data-bs-target="#no-review-pane" type="button" role="tab" aria-controls="no-review-pane"
+                            aria-selected="true" style="color: rgb(248, 246, 246);"></button>
+                    </li>
+                </ul>
+        
+                <!-- tab-content -->
+                <div class="tab-content multifont" id="myTabContent" style="
+                    background-color: #1d2e3d;
+                    margin-top: 10px;
+                    border: none !important;
+                    margin-left: -15px;
+                    margin-right: -15px;
+                    padding-left: 0;
+                    padding-right: 0;
+                    width: calc(100% + 30px);
+                ">
+                    <div class="tab-pane fade show active" id="no-review-pane" role="tabpanel" aria-labelledby="no-review-tab">
+                        <!-- 表格 -->
+                        <table id="no-review-table" class="table table-striped table-hover table-sm" style="margin-bottom: 1rem;">
+                        </table>
+                        
+                        <!-- 导航栏 - 移除设置按钮并居中所有元素 -->
+                        <nav aria-label="Page navigation"
+                            style="
+                                font-size: smaller; 
+                                display: flex; 
+                                justify-content: center;
+                                text-align: center; 
+                                font-family: 'Courier Prime', monospace;
+                            "
+                        >
+                            <!-- 分页控件容器和撤销按钮组合 -->
+                            <div style="
+                                display: flex; 
+                            ">
+                                <button type="button" class="btn btn-outline-warning custom-btn" id="prevButton1" 
+                                    style="padding: 0.25rem 0.5rem; font-size: 0.875rem;margin-right: 0.5rem;">&lt;</button>
+                                <input type="text" class="page-input" id="pageInput1" 
+                                    style="
+                                        width: 2.5rem;
+                                        height: 1.75rem;
+                                        padding: 0.25rem;
+                                        font-size: 0.875rem;
+                                        text-align: center;
+                                        border-radius: 0.25rem;
+                                        border: 1px solid #495057;
+                                        background-color: #1d2e3d;
+                                        color: #e9ecef;
+                                    " 
+                                    placeholder="1" 
+                                />
+                                <label for="pageInput2" 
+                                    class="form-label mb-0" 
+                                    id="pageInputLabel1"
+                                    style="
+                                        font-size: 0.875rem;
+                                        line-height: 1.75rem;
+                                        color: #e9ecef;
+                                        margin-right: 0.25rem;
+                                    "
+                                >/1</label>
+                                <button type="button" class="btn btn-outline-warning custom-btn" id="nextButton1"
+                                    style="padding: 0.25rem 0.5rem; font-size: 0.875rem;margin-right: 0.5rem;margin-left: 0.5rem;">&gt;</button>
+                                
+                                <!-- 撤销按钮 -->
+                                <button type="button" class="btn btn-outline-warning custom-btn undo-ops-btn" id="undoOps1"
+                                    data-bs-toggle="tooltip" data-bs-title="undo latest operation" data-bs-placement="left"
+                                    style="
+                                        display: flex; 
+                                        justify-content: center; 
+                                        align-items: center;
+                                        padding: 0.25rem 0.5rem;
+                                        font-size: 0.875rem;
+                                        margin-left: 0.5rem;
+                                    "
+                                >
+                                    <small class="fa-solid fa-arrow-rotate-left fa-2xs"></small>
+                                </button>
+
+                                <!-- 导出按钮 -->
+                                <button type="button" class="btn btn-outline-warning custom-btn export-ops-btn" id="exportNotesBtn"
+                                    data-bs-toggle="tooltip" data-bs-title="export all notes" data-bs-placement="left"
+                                    style="
+                                        display: flex; 
+                                        justify-content: center; 
+                                        align-items: center;
+                                        padding: 0.25rem 0.5rem;
+                                        font-size: 0.875rem;
+                                        margin-left: 0.5rem;
+                                    "
+                                >
+                                    <small class="fa-solid fa-file-export fa-2xs"></small>
+                                </button>
+
+
+                            </div>
+                        </nav>
+                    </div>
+                    <div class="tab-pane fade" id="completed-pane" role="tabpanel" aria-labelledby="completed-tab" tabindex="0">
+                        <table id="completed-table" class="table table-striped table-hover table-sm">
+                        </table>
+                        <!-- pagination -->
+                        <nav aria-label="Page navigation example row"
+                            style="font-size: smaller; display: flex; justify-content: space-between; align-items: center; text-align: center; font-family: 'Courier Prime', monospace;">
+                            <button type="button" class="btn btn-outline-warning custom-btn config-btn" id="optionsBtn"
+                                data-bs-toggle="tooltip" data-bs-title="Open Options" data-bs-placement="right"
+                                style="display: flex; justify-content: center; align-items: center;">
+                                <small class="fa-solid fa-gear fa-2xs my-2"></small>
+                            </button>
+                            <div style="display: flex; justify-content: center; align-items: center; flex-grow: 1;">
+                                <button type="button" class="btn btn-outline-warning custom-btn" id="prevButton2">&lt;</button>
+                                <input type="text" id="pageInput2" style="width: 7.5%;"
+                                    placeholder="1" />
+                                <label for="pageInput2" class="form-label mt-2 me-2" id="pageInputLabel2">/1</label>
+                                <button type="button" class="btn btn-outline-warning custom-btn" id="nextButton2">&gt;</button>
+                            </div>
+                            <button type="button" class="btn btn-outline-warning custom-btn undo-ops-btn" id="undoOps2"
+                                data-bs-toggle="tooltip" data-bs-title="undo latest operation" data-bs-placement="left"
+                                style="display: flex; justify-content: center; align-items: center;">
+                                <small class="fa-solid fa-arrow-rotate-left fa-2xs my-2"></small>
+                            </button>
+                        </nav>
+                    </div>
+                </div>
+                <!-- 添加一个占位div，确保内容不会被footer遮挡 -->
+                <div style="height: 45px;"></div>
+                <!-- 更新概要 -->
+                <div class="update-summary my-0 py-0 by-0" style="text-align: center; margin-bottom: 5px;">
+                    <small>
+                        <div>
+                            <span class="update-badge">NEW!</span> 
+                            评分弹窗预估,题目模糊匹配
+                        </div>
+                        <div>
+                            <a target="_blank" href="https://github.com/xiaohajiayou/Leetcode-Mastery-Scheduler/blob/main/changelog.md">
+                                View full changelog now (V0.1.8)
+                            </a>
+                        </div>
+                    </small>
+                </div>
+        
+                <!-- 添加一个占位div，确保内容不会被footer遮挡 -->
+                <div style="height: 50px;"></div>
+
+                <!-- footer -->
+                <div class="footer" style="
+                    position: fixed;
+                    bottom: 0;
+                    left: 0;
+                    right: 0;
+                    background: linear-gradient(to bottom, rgba(29, 46, 61, 0.8) 0%, #1d2e3d 100%);
+                    backdrop-filter: blur(5px);
+                    padding: 10px;
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    gap: 16px;
+                    border-top: 1px solid rgba(255, 255, 255, 0.1);
+                    box-shadow: 0 -4px 6px -1px rgba(0, 0, 0, 0.1);
+                ">
+                    <!-- GitHub Star 按钮 -->
+                    <!-- <iframe 
+                        src="https://ghbtns.com/github-btn.html?user=xiaohajiayou&repo=Leetcode-Mastery-Scheduler&type=star&count=true" 
+                        frameborder="0" 
+                        scrolling="0" 
+                        width="100" 
+                        height="20"
+                        title="Star us on GitHub!"
+                        data-bs-toggle="tooltip"
+                        data-bs-placement="top"
+                        data-bs-title="A star from you would make our day! ✨"
+                        style="opacity: 0.9;"
+                    ></iframe> -->
+                    <div id="github-problems" 
+                    data-bs-toggle="tooltip" 
+                    data-bs-placement="top" 
+                    >
+
+                        <a href="https://github.com/xiaohajiayou/Leetcode-Mastery-Scheduler" 
+                        target="_blank" 
+                        style="text-decoration: none;"
+                        data-bs-toggle="tooltip" 
+                        data-bs-placement="top" 
+                        title="🌟 Star us please! / 点个星星吧！求求了~"
+                    >
+                        <button type="button" class="btn custom-btn github-star-btn">
+                            <div class="btn-content">
+                                <i class="fas fa-star"></i>
+                                <span>Star Us</span>
+                            </div>
+                        </button>
+                        </a>
+                    </div>
+                    
+                    <!-- 反馈按钮 -->
+                    <a href="https://github.com/xiaohajiayou/Leetcode-Mastery-Scheduler/issues" 
+                        target="_blank" 
+                        style="text-decoration: none;"
+                    >
+                        <button type="button" 
+                        class="btn custom-btn feedback-btn" 
+                                style="
+                                    font-size: 0.875rem;
+                                    font-family: 'Courier Prime', monospace;
+                                    background: #1d2e3d;
+                                    border: 1px solid rgba(97, 218, 251, 0.3);
+                                    color: #61dafb;
+                                    border-radius: 6px;
+                                    display: flex;
+                                    align-items: center;
+                                    gap: 0.6rem;
+                                    transition: all 0.3s ease;
+                                    position: relative;
+                                    overflow: hidden;
+                                "
+                        >
+                            <div class="btn-content" 
+                                 style="
+                                    display: flex;
+                                    align-items: center;
+                                    gap: 0.6rem;
+                                    transition: all 0.3s ease;
+                                 "
+                            >
+                                <i class="fas fa-comment-dots" 
+                                   style="
+                                    font-size: 0.875rem;
+                                    color: #61dafb;
+                                    transition: all 0.3s ease;
+                                   "
+                                ></i>
+                                <span>Feedback</span>
+                            </div>
+                        </button>
+                    </a>
+                </div>
+                
+            </div>
+        </div>
+
+            <!-- 更多选项页面 -->
+            <div id="moreView" class="view" style="display: none;">
+                <div class="more-options">
+                    <form id="optionsForm" class="options-grid">
+
+
+                        <!-- 排序设置 -->
+                        <div class="option-card" style="padding: 12px;">
+                            <div style="display: flex; align-items: center; justify-content: space-between">
+                                <div style="display: flex; align-items: center; gap: 12px;">
+                                    <i class="fas fa-sort" style="font-size: 0.95em; line-height: 1; position: relative; top: 7px;"></i>
+                                    <h4 style="margin: 0; font-size: 0.95em; line-height: 1;">Problem Sort</h4>
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <select class="form-select form-control" id="problemSorterSelect" name="problemSorterSelect" style="font-size: 0.9em;">
+                                    <!-- options.js will add sorter options -->
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- 云同步设置 -->
+                        <div class="option-card" style="padding: 12px;">
+                            <div style="display: flex; align-items: center; justify-content: space-between">
+                                <div style="display: flex; align-items: center; gap: 12px;">
+                                    <i class="fas fa-cloud" style="font-size: 0.95em; line-height: 1; position: relative; top: 7px;""></i>
+                                    <h4 style="margin: 0; font-size: 0.95em; line-height: 1;">Cloud Sync</h4>
+                                </div>
+                                <div class="form-check form-switch">
+                                    <input class="form-check-input custom-switch" type="checkbox" id="syncToggle">
+                                </div>
+                            </div>
+                            
+                            <div class="sync-tips" style="padding: 8px; border-radius: 4px; ">
+                        
+                                <small style="display: block; margin-bottom: 2px; font-size: 0.8em;">1. Enable cloud sync</small>
+                                <small style="display: block; margin-bottom: 2px; font-size: 0.8em;">2. Sign in to Chrome account</small>
+                                <small style="display: block; font-size: 0.8em;">3. Turn on Chrome sync</small>
+                            </div>
+                        </div>
+
+                        <!-- 坚果云 WebDAV 设置 -->
+                        <div class="option-card" style="padding: 12px;">
+                            <div style="display: flex; align-items: center; justify-content: space-between">
+                                <div style="display: flex; align-items: center; gap: 12px;">
+                                    <i class="fas fa-database" style="font-size: 0.95em; line-height: 1; position: relative; top: 7px;"></i>
+                                    <h4 style="margin: 0; font-size: 0.95em; line-height: 1;">Nutstore Backup</h4>
+                                </div>
+                                <div class="form-check form-switch">
+                                    <input class="form-check-input custom-switch" type="checkbox" id="webdavToggle">
+                                </div>
+                            </div>
+
+                            <div id="webdavSettings" style="display: none; margin-top: 10px;">
+                                <div style="margin-bottom: 8px;">
+                                    <input type="email" id="webdavUsername" class="form-control" placeholder="坚果云账号邮箱" style="font-size: 0.85em;">
+                                </div>
+                                <div style="margin-bottom: 8px;">
+                                    <input type="password" id="webdavPassword" class="form-control" placeholder="应用授权密码(非登录密码)" style="font-size: 0.85em;">
+                                </div>
+
+                                <!-- 连接模式选择 -->
+                                <div style="margin-bottom: 8px;">
+                                    <label style="font-size: 0.85em; margin-bottom: 4px; display: block;">连接模式:</label>
+                                    <div style="display: flex; gap: 10px; font-size: 0.85em; justify-content: center;">
+                                        <label style="display: flex; align-items: center; cursor: pointer;">
+                                            <input type="radio" name="webdavMode" value="auto" checked style="margin-right: 4px;">
+                                            <span>自动</span>
+                                        </label>
+                                        <label style="display: flex; align-items: center; cursor: pointer;">
+                                            <input type="radio" name="webdavMode" value="https" style="margin-right: 4px;">
+                                            <span>HTTPS</span>
+                                        </label>
+                                        <label style="display: flex; align-items: center; cursor: pointer;">
+                                            <input type="radio" name="webdavMode" value="http" style="margin-right: 4px;">
+                                            <span>HTTP</span>
+                                        </label>
+                                    </div>
+                                </div>
+
+                                <!-- 高级设置折叠区 -->
+                                <details id="webdavAdvanced" style="margin-bottom: 8px;">
+                                    <summary style="cursor: pointer; font-size: 0.85em; margin-bottom: 8px;">高级设置</summary>
+                                    <div style="padding: 8px; background: rgba(0,0,0,0.05); border-radius: 4px;">
+                                        <div style="margin-bottom: 8px;">
+                                            <label style="display: flex; align-items: center; font-size: 0.85em;">
+                                                <input type="checkbox" id="webdavDisguise" checked style="margin-right: 6px;">
+                                                自动伪装请求方法
+                                            </label>
+                                        </div>
+                                        <div style="display: flex; gap: 8px; font-size: 0.85em;">
+                                            <div style="flex: 1;">
+                                                <label style="display: block; margin-bottom: 2px;">重试次数:</label>
+                                                <input type="number" id="webdavRetries" value="3" min="1" max="10" class="form-control" style="font-size: 0.85em;">
+                                            </div>
+                                            <div style="flex: 1;">
+                                                <label style="display: block; margin-bottom: 2px;">超时(秒):</label>
+                                                <input type="number" id="webdavTimeout" value="10" min="5" max="60" class="form-control" style="font-size: 0.85em;">
+                                            </div>
+                                        </div>
+                                    </div>
+                                </details>
+
+                                <div style="display: flex; gap: 6px; margin-bottom: 8px;">
+                                    <button type="button" id="testWebdav" class="webdav-btn webdav-btn-vertical" style="flex: 1;" title="测试坚果云连接">
+                                        <i class="fas fa-check"></i>
+                                        <span>Test</span>
+                                    </button>
+                                    <button type="button" id="backupNow" class="webdav-btn webdav-btn-vertical" style="flex: 1;" title="立即备份数据到坚果云">
+                                        <i class="fas fa-upload"></i>
+                                        <span>Backup</span>
+                                    </button>
+                                    <button type="button" id="restoreData" class="webdav-btn webdav-btn-vertical" style="flex: 1;" title="从坚果云恢复备份数据">
+                                        <i class="fas fa-download"></i>
+                                        <span>Restore</span>
+                                    </button>
+                                    <button type="button" id="logoutWebdav" class="webdav-btn webdav-btn-vertical webdav-btn-logout" style="flex: 1;" title="退出坚果云账号">
+                                        <i class="fas fa-sign-out-alt"></i>
+                                        <span>Logout</span>
+                                    </button>
+                                </div>
+
+                                <!-- 连接状态显示 -->
+                                <div id="webdavStatus" style="display: none; padding: 6px; background: rgba(0,255,0,0.1); border-radius: 4px; font-size: 0.8em; margin-bottom: 8px;">
+                                    <span id="webdavStatusText">已连接</span>
+                                </div>
+                            </div>
+
+                            <div class="webdav-tips" style="padding: 8px; border-radius: 4px; margin-top: 8px;">
+                                <small style="display: block; font-size: 0.8em;">Unlimited storage via Nutstore WebDAV</small>
+                                <small style="display: block; font-size: 0.8em;">
+                                    <a href="https://www.jianguoyun.com/d/account#safe" target="_blank">Get app password →</a>
+                                </small>
+                            </div>
+                        </div>
+
+                        <!-- 主动提醒设置 -->
+                        <div class="option-card" style="padding: 12px;">
+                            <div style="display: flex; align-items: center; justify-content: space-between;">
+                                <div style="display: flex; align-items: center; gap: 12px;">
+                                    <i class="fas fa-bell" style="font-size: 0.95em; line-height: 1; position: relative; top: 7px;"></i>
+                                    <h4 style="margin: 0; font-size: 0.95em; line-height: 1;">Review Reminder</h4>
+                                </div>
+                                <div class="form-check form-switch">
+                                    <input class="form-check-input custom-switch" type="checkbox" id="reminderToggle">
+                                </div>
+                            </div>
+                            
+                            <div id="reminderSettings" style="display: none; margin-top: 10px;">
+                                <div style="margin-bottom: 8px;">
+                                    <label style="font-size: 0.85em; margin-bottom: 4px;">Reminder Interval</label>
+                                    <select id="reminderInterval" class="form-select form-control" style="font-size: 0.85em;">
+                                        <option value="0.5" style="color: #ff9800;">Every 30 seconds (Debug)</option>
+                                        <option value="30">Every 30 minutes</option>
+                                        <option value="60" selected>Every 1 hour</option>
+                                        <option value="120">Every 2 hours</option>
+                                        <option value="180">Every 3 hours</option>
+                                        <option value="240">Every 4 hours</option>
+                                    </select>
+                                </div>
+                                
+                                <div style="margin-bottom: 8px;">
+                                    <label style="font-size: 0.85em; margin-bottom: 4px;">Active Hours</label>
+                                    <div style="display: flex; gap: 8px; align-items: center;">
+                                        <input type="time" id="reminderStartTime" class="form-control" value="00:00" style="font-size: 0.85em;">
+                                        <span style="font-size: 0.85em;">to</span>
+                                        <input type="time" id="reminderEndTime" class="form-control" value="23:59" style="font-size: 0.85em;">
+                                    </div>
+                                </div>
+                                
+                                <div style="margin-bottom: 8px;">
+                                    <label style="font-size: 0.85em; margin-bottom: 4px;">Active Days</label>
+                                    <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; font-size: 0.8em;">
+                                        <label><input type="checkbox" id="day1" value="1" checked> Mon</label>
+                                        <label><input type="checkbox" id="day2" value="2" checked> Tue</label>
+                                        <label><input type="checkbox" id="day3" value="3" checked> Wed</label>
+                                        <label><input type="checkbox" id="day4" value="4" checked> Thu</label>
+                                        <label><input type="checkbox" id="day5" value="5" checked> Fri</label>
+                                        <label><input type="checkbox" id="day6" value="6" checked> Sat</label>
+                                        <label><input type="checkbox" id="day0" value="0" checked> Sun</label>
+                                    </div>
+                                </div>
+                                
+                                <button type="button" id="testNotification" class="btn btn-sm btn-outline-info" style="width: 100%; font-size: 0.85em;">
+                                    <i class="fas fa-bell"></i> Test Notification
+                                </button>
+                            </div>
+                            
+                            <div class="reminder-tips" style="padding: 8px; border-radius: 4px; margin-top: 8px;">
+                                <small style="display: block; font-size: 0.8em;">Desktop notifications for review reminders</small>
+                            </div>
+                        </div>
+                        
+                        <!-- FSRS参数优化卡片 -->
+                        <div class="option-card" style="padding: 12px;">
+                            <div style="display: flex; align-items: center; justify-content: space-between;">
+                                <div style="display: flex; align-items: center; gap: 12px;">
+                                    <i class="fas fa-cogs" style="font-size: 0.95em; line-height: 1; position: relative; top: 7px;"></i>
+                                    <h4 style="margin: 0; font-size: 0.95em; line-height: 1;">Fsrs Param Optim</h4>
+                                </div>
+                                <div style="display: flex; gap: 8px;">
+                                    <button id="exportRevlogsBtn" class="btn btn-icon btn-icon-sm" data-bs-toggle="tooltip" data-bs-placement="top" title="导出记录">
+                                        <i class="fas fa-file-export" style="font-size: 0.85em;"></i>
+                                    </button>
+                                    <button id="optimizeParamsBtn" class="btn btn-icon btn-icon-sm" data-bs-toggle="tooltip" data-bs-placement="top" title="优化参数">
+                                        <i class="fas fa-magic" style="font-size: 0.85em;"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            
+                            <div class="fsrs-info" style="padding: 8px; border-radius: 4px;">
+
+                                <small style="display: block; margin-bottom: 2px; font-size: 0.8em;" class="reminder-tips">
+                                    Current review count: <span id="revlogCount_en">0</span>
+                                </small>
+
+                                <small style="display: block; font-size: 0.8em;" class="reminder-tips">
+                                    Click to optimize FSRS parameters
+                                </small>
+                                <small style="display: block; font-size: 0.8em;" class="reminder-tips">
+                                    (Fit best parameters when you have enough data.)
+                                </small>
+                            </div>
+                        </div>
+
+
+
+                        <!-- 保存按钮 -->
+                        <div class="save-section">
+                            <button type="submit" class="btn btn-outline-warning custom-btn">
+                                <i class="fas fa-save"></i> Save Settings
+                            </button>
+                        </div>
+                    </form>
+
+                    <!-- 保存成功提示 -->
+                    <div id="feedbackMessage" class="alert alert-success mt-3" style="display: none;" role="alert">
+                        设置已保存！
+                    </div>
+                </div>
+            </div>
+
+
+        
+    </div>
+
+
+
+
+
+
+
+    <!-- Review Card Template -->
+    <template id="reviewCardTemplate">
+        <div class="review-card">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h5 class="problem-title mb-2">
+                        <span class="problem-name"></span>
+                    </h5>
+                    <div class="text-muted">
+                        <span class="difficulty"></span> | 
+                        <span class="retrievability"></span> |
+                        <span class="next-review"></span>
+                    </div>
+                </div>
+
+                <div>
+                    <button class="btn btn-review">
+                        <i class="fas fa-check-circle"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </template>
+
+
+    <script type="text/javascript" src="lib/bootstrap.bundle.min.js"></script>
+    <script type="text/javascript" src="lib/fontawesome.js"></script>
+    <script src="dist/popup.js"></script>
+    
+
+</body>
+</html>
